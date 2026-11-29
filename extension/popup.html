@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScamShield-AI</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <header class="popup-head">
+        <img src="icons/icon32.png" alt="" class="popup-logo">
+        <div>
+            <strong class="popup-title">ScamShield<span class="popup-ai">-AI</span></strong>
+            <span class="popup-sub">Kiểm tra link lừa đảo</span>
+        </div>
+    </header>
+
+    <main class="popup-body">
+        <p class="popup-url" id="tabUrl" title="">Đang lấy địa chỉ trang…</p>
+
+        <!-- Đang kiểm tra -->
+        <section id="stateChecking" class="state" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p><strong>Đang kiểm tra trang này…</strong></p>
+            <p class="hint">Máy chủ miễn phí có thể mất tới 90 giây ở lần đầu (đang khởi động lại).</p>
+        </section>
+
+        <!-- Không kiểm tra trang này -->
+        <section id="stateSkipped" class="state" hidden>
+            <p><strong>Trang này không cần kiểm tra.</strong></p>
+            <p class="hint">Extension chỉ kiểm tra các trang web http(s) — không kiểm tra trang nội bộ của trình duyệt hay chính website ScamShield-AI.</p>
+        </section>
+
+        <!-- Chưa rõ (lỗi / timeout) — fail-closed: không hiện AN TOÀN -->
+        <section id="stateUnknown" class="state" hidden>
+            <div class="verdict-pill unknown">CHƯA RÕ</div>
+            <p><strong>Không kiểm tra được trang này.</strong></p>
+            <p class="hint" id="unknownReason">Máy chủ không phản hồi. Đây KHÔNG phải kết luận an toàn — hãy cẩn thận trước khi nhập thông tin nhạy cảm.</p>
+        </section>
+
+        <!-- Có kết quả -->
+        <section id="stateResult" class="state" hidden>
+            <div class="verdict-pill" id="verdictPill">—</div>
+            <p class="verdict-desc" id="verdictDesc"></p>
+
+            <div class="risk-row">
+                <span class="risk-label">Mức độ rủi ro</span>
+                <span class="risk-value" id="riskValue">—</span>
+            </div>
+            <div class="risk-bar"><div class="risk-fill" id="riskFill"></div></div>
+
+            <ul class="reasons" id="reasonsList"></ul>
+            <p class="checked-at" id="checkedAt"></p>
+        </section>
+
+        <div class="popup-actions">
+            <button type="button" id="recheckBtn" class="btn-primary">Kiểm tra lại</button>
+            <a id="detailsLink" class="btn-secondary" href="#" target="_blank" rel="noopener">Xem đầy đủ trên website</a>
+        </div>
+        <p class="footnote">Kết quả chỉ mang tính tham khảo — luôn kiểm tra kỹ tên miền trước khi đăng nhập hay chuyển tiền.</p>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>
