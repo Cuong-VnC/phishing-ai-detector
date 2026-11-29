@@ -1,0 +1,48 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "ScamShield-AI"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "config.js",
+        "content.js"
+      ],
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "Tự động kiểm tra link lừa đảo khi bạn lướt web — cùng mô hình AI với website ScamShield-AI.",
+  "host_permissions": [
+    "https://phishing-ai-api.onrender.com/*",
+    "<all_urls>"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "ScamShield-AI",
+  "permissions": [
+    "tabs",
+    "storage",
+    "notifications",
+    "scripting",
+    "webNavigation"
+  ],
+  "version": "1.0.0"
+}

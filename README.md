@@ -50,6 +50,22 @@ tra cứu nào lỗi thì mục đó trả `"unknown"`, không làm hỏng cả 
 - Lịch sử kiểm tra gần đây (chỉ lưu trên trình duyệt của bạn — localStorage), URL mẫu
   bấm là thử ngay, tự nhận biết môi trường local (`http://localhost:8000`) hay Render.
 
+### Extension cho Chrome (`extension/`)
+- Tự động kiểm tra mọi trang bạn mở (không cần bấm gì): badge trên icon báo
+  An toàn / Nghi ngờ / Nguy hiểm, banner cảnh báo đỏ/vàng chèn vào trang
+  Nguy hiểm / Nghi ngờ, thông báo hệ thống khi gặp trang Nguy hiểm.
+- Cùng logic kết luận với website (`verdictClassOf()` copy y nguyên từ
+  `frontend/script.js`), cache kết quả 24h, fail-closed (lỗi mạng/timeout
+  thì hiện "chưa rõ", không bao giờ hiện An toàn).
+- Cài đặt: mở website, bấm nút **"Tải extension"** ở trang chính để tải
+  `scamshield-extension.zip`, giải nén, rồi vào `chrome://extensions` →
+  bật Developer mode → Load unpacked (xem chi tiết trong
+  `extension/README.md`).
+- Đóng gói lại sau khi sửa code: `python3 extension/build_zip.py` — tạo
+  `frontend/scamshield-extension.zip` (đã commit để Vercel phục vụ).
+  Địa chỉ API + website nằm ở `extension/config.js` (`SITE_URL` mặc định
+  theo tên repo trên Vercel — đổi thành domain thật nếu khác).
+
 ## Chạy local
 
 ```bash

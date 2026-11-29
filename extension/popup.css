@@ -1,0 +1,116 @@
+/* ScamShield-AI — popup. Palette COPY Y NGUYÊN từ frontend/style.css :root
+   (màu đặc, không gradient), để extension đồng bộ với website. */
+:root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface-soft: #f1eee7;
+    --ink: #26221e;
+    --ink-2: #44403c;
+    --muted: #78716c;
+    --line: #e5e0d5;
+    --primary: #166534;
+    --primary-dark: #14532d;
+    --primary-soft: #dcfce7;
+    --success: #16a34a;
+    --success-soft: #dcfce7;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --warning: #d97706;
+    --warning-soft: #fef3c7;
+    --grey: #78716c;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(28, 25, 23, .08), 0 4px 16px rgba(28, 25, 23, .06);
+    --shadow-lg: 0 8px 30px rgba(28, 25, 23, .12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    width: 360px;
+    font-family: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+}
+[hidden] { display: none !important; }
+
+.popup-head {
+    display: flex; align-items: center; gap: .6rem;
+    background: var(--ink); color: #fff;
+    padding: .7rem .9rem;
+}
+.popup-logo { width: 32px; height: 32px; border-radius: 8px; }
+.popup-title { display: block; font-size: 1.05rem; font-weight: 800; letter-spacing: -.02em; }
+.popup-ai { color: #a7f3d0; }
+.popup-sub { display: block; font-size: .78rem; color: #d6d3d1; }
+
+.popup-body { padding: .9rem; }
+.popup-url {
+    font-size: .8rem; color: var(--muted);
+    word-break: break-all;
+    background: var(--surface-soft);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: .45rem .6rem; margin-bottom: .8rem;
+    max-height: 3.6em; overflow: hidden;
+}
+
+.state { text-align: center; padding: .4rem 0 .2rem; }
+.state p { margin: .35rem 0; }
+.hint { font-size: .82rem; color: var(--muted); }
+
+.spinner {
+    width: 28px; height: 28px; margin: .4rem auto;
+    border: 3px solid var(--line); border-top-color: var(--primary);
+    border-radius: 50%; animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.verdict-pill {
+    display: inline-block;
+    font-weight: 800; font-size: .95rem; letter-spacing: .02em;
+    border-radius: 999px; padding: .4rem 1rem; margin: .2rem 0 .4rem;
+}
+.verdict-pill.safe { background: var(--success-soft); color: var(--success); }
+.verdict-pill.suspicious { background: var(--warning-soft); color: var(--warning); }
+.verdict-pill.danger { background: var(--danger-soft); color: var(--danger); }
+.verdict-pill.dead { background: var(--surface-soft); color: var(--muted); }
+.verdict-pill.unknown { background: var(--surface-soft); color: var(--muted); }
+.verdict-desc { font-size: .88rem; color: var(--ink-2); }
+
+.risk-row { display: flex; justify-content: space-between; margin-top: .8rem; font-size: .85rem; }
+.risk-label { color: var(--muted); font-weight: 600; }
+.risk-value { font-weight: 800; }
+.risk-bar {
+    height: 8px; border-radius: 999px;
+    background: var(--line); margin-top: .3rem; overflow: hidden;
+}
+.risk-fill { height: 100%; width: 0%; border-radius: 999px; transition: width .3s ease; }
+
+.reasons { list-style: none; text-align: left; margin-top: .8rem; }
+.reasons li {
+    display: flex; justify-content: space-between; gap: .8rem;
+    font-size: .85rem; padding: .35rem 0;
+    border-top: 1px solid var(--line);
+}
+.reason-key { color: var(--muted); font-weight: 600; flex: none; }
+.reason-val { text-align: right; word-break: break-word; }
+.checked-at { font-size: .78rem; color: var(--muted); margin-top: .6rem; }
+
+.popup-actions { display: flex; flex-direction: column; gap: .5rem; margin-top: .9rem; }
+.btn-primary, .btn-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    border-radius: 10px; padding: .6rem 1rem; cursor: pointer;
+    font-weight: 700; font-size: .92rem; text-decoration: none;
+    transition: transform .12s ease;
+}
+.btn-primary {
+    border: none; background: var(--primary); color: #fff;
+    box-shadow: 0 4px 14px rgba(22, 101, 52, .35);
+}
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-secondary {
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    box-shadow: var(--shadow);
+}
+.btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+.footnote { font-size: .75rem; color: var(--muted); text-align: center; margin-top: .7rem; }
