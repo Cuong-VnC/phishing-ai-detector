@@ -235,6 +235,11 @@ button { font-family: inherit; }
     background: transparent; border: none; color: var(--muted);
     cursor: pointer; font-weight: 600; font-size: .88rem; padding: .3rem .6rem; border-radius: 8px;
 }
+
+/* ---------- Extension CTA (nút tải extension ở hero) ---------- */
+.extension-cta { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; align-items: center; margin-top: 1.4rem; }
+.extension-cta .btn-secondary { text-decoration: none; }
+.extension-note { color: var(--muted); font-size: .88rem; }
 .btn-ghost:hover { color: var(--danger); background: var(--danger-soft); }
 
 /* ---------- History ---------- */

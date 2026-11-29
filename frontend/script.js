@@ -457,4 +457,12 @@ document.addEventListener("DOMContentLoaded", () => {
         try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
         renderHistory();
     });
+    // Mở từ extension ("Xem chi tiết"): ?url=<link> thì điền sẵn và kiểm tra ngay.
+    // Không có tham số thì mọi thứ như cũ.
+    const presetUrl = new URLSearchParams(window.location.search).get("url");
+    if (presetUrl) {
+        $("urlInput").value = presetUrl;
+        $("clearInputBtn").style.display = "flex";
+        analyzeURL();
+    }
 });
