@@ -2,6 +2,7 @@ import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
 
 from supabase import create_client, Client
 from dotenv import load_dotenv
@@ -13,12 +14,11 @@ SUPABASE_URL = os.getenv("EXPO_PUBLIC_SUPABASE_URL")
 SUPABASE_KEY = os.getenv("EXPO_PUBLIC_SUPABASE_KEY")
 
 # --- 2. TÊN BẢNG THẬT TRONG SUPABASE (đã xác minh 05/12/2026) ---
-# Tên cũ phishing_urls / safe_urls KHÔNG tồn tại trong project này nên
-# PostgREST trả 404 PGRST205 -> tra cứu DB luôn trả None. Bảng thật:
 #   phisurl_cleaned : 767.225 URL phishing (label 0)
 #   safeurl_cleaned : 1.123.605 URL an toàn (label 1)
-# Cả hai đều có cột url (text). Cần index trên cột url để tra cứu nhanh
-# (xem SQL cuối file) vì mỗi bảng ~1 triệu dòng.
+# Cả hai đều có cột url (text) và cột domain (text, xem file
+# scamshield-domain-migration.sql — phải chạy 1 lần trong Supabase
+# SQL Editor để thêm cột, đổ dữ liệu và tạo index).
 TABLE_PHISHING = "phisurl_cleaned"
 TABLE_SAFE = "safeurl_cleaned"
 
@@ -35,42 +35,63 @@ except Exception as e:
     supabase = None
 
 # --- 4. CACHE TRA CỨU TRONG BỘ NHỚ (hit + miss) ---
-# Tra cứu lặp lại cùng URL trả ngay không cần gọi Supabase. TTL 10 phút,
-# tối đa 5000 URL để bộ nhớ không phình. Chỉ cache kết quả tra cứu thành
-# công (lỗi mạng không cache để lần sau thử lại).
+# Khóa cache là tên miền đã chuẩn hóa (không phải URL đầy đủ) nên các
+# path khác nhau của cùng một tên miền dùng chung 1 kết quả. TTL 10 phút,
+# tối đa 5000 tên miền. Chỉ cache kết quả tra cứu thành công (lỗi mạng
+# hoặc cột domain chưa có thì không cache để lần sau thử lại).
 _CACHE_TTL = 600
 _CACHE_MAX = 5000
 _cache = {}
 _cache_lock = threading.Lock()
 
 
-def _cache_get(url):
+def _cache_get(key):
     """Trả về (True, kết_quả) nếu còn hạn, ngược lại (False, None)."""
     with _cache_lock:
-        ent = _cache.get(url)
+        ent = _cache.get(key)
         if ent is None:
             return False, None
         ts, value = ent
         if time.time() - ts > _CACHE_TTL:
-            del _cache[url]
+            del _cache[key]
             return False, None
         return True, value
 
 
-def _cache_set(url, value):
+def _cache_set(key, value):
     with _cache_lock:
         if len(_cache) >= _CACHE_MAX:
             _cache.clear()
-        _cache[url] = (time.time(), value)
+        _cache[key] = (time.time(), value)
 
 
-def _query_table(table, clean_url):
-    """Trả về row đầu tiên khớp url, hoặc None.
-    Chỉ lấy cột cần thiết (url, label) và dừng ở 1 kết quả."""
+def _normalize_host(url: str) -> str:
+    """Trích tên miền (host) từ URL để tra cứu theo tên miền, không khớp path.
+    Bỏ scheme, port, tiền tố www., chữ thường, bỏ dấu chấm cuối.
+    VD: http://smithsonsmiles.com/wp-includes/js/jcrop/aol/
+        -> smithsonsmiles.com
+    Nhập thiếu scheme (vd: smithsonsmiles.com) vẫn nhận."""
+    u = (url or "").strip().lower()
+    if not u:
+        return ""
+    if "://" not in u:
+        u = "http://" + u
+    host = urlparse(u).hostname or ""
+    if host.startswith("www."):
+        host = host[4:]
+    return host.rstrip(".")
+
+
+def _query_table(table, host):
+    """Trả về row đầu tiên có cùng tên miền, hoặc None.
+    Chỉ lấy cột cần thiết (url, label) và dừng ở 1 kết quả.
+    Cần index trên cột domain (xem file migration) để tra cứu nhanh
+    với ~1 triệu dòng/bảng; nếu cột domain chưa có thì PostgREST báo
+    lỗi và hàm gọi sẽ trả None (rơi xuống các tầng sau)."""
     res = (
         supabase.table(table)
         .select("url,label")
-        .eq("url", clean_url)
+        .eq("domain", host)
         .limit(1)
         .execute()
     )
@@ -83,7 +104,11 @@ def _query_table(table, clean_url):
 
 def check_url_in_db(url: str):
     """
-    Kiểm tra URL có nằm trong danh sách Phishing hoặc Safe đã có sẵn không.
+    Kiểm tra TÊN MIỀN của URL có nằm trong danh sách Phishing hoặc Safe
+    đã có sẵn không (khớp tên miền, không khớp path).
+    VD: trong bảng có http://smithsonsmiles.com/wp-includes/js/jcrop/aol/
+    thì người dùng nhập http://smithsonsmiles.com/ vẫn trả về kết quả
+    từ bảng đó.
     Trả về dữ liệu nếu tìm thấy, ngược lại trả về None.
     Hai bảng được tra SONG SONG (2 thread) nên thời gian chờ chỉ bằng
     bảng chậm nhất thay vì cộng dồn như tra tuần tự.
@@ -91,16 +116,18 @@ def check_url_in_db(url: str):
     if not supabase:
         return None
 
-    clean_url = url.strip().lower()
+    host = _normalize_host(url)
+    if not host:
+        return None
 
-    cached, value = _cache_get(clean_url)
+    cached, value = _cache_get(host)
     if cached:
         return value
 
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
-            fut_phis = pool.submit(_query_table, TABLE_PHISHING, clean_url)
-            fut_safe = pool.submit(_query_table, TABLE_SAFE, clean_url)
+            fut_phis = pool.submit(_query_table, TABLE_PHISHING, host)
+            fut_safe = pool.submit(_query_table, TABLE_SAFE, host)
             row_phis = fut_phis.result()
             row_safe = fut_safe.result()
 
@@ -114,15 +141,12 @@ def check_url_in_db(url: str):
         print(f"⚠️ Lỗi khi tra cứu Database: {e}")
         return None
 
-    _cache_set(clean_url, result)
+    _cache_set(host, result)
     return result
 
 
-# --- SQL TẠO INDEX (chạy 1 lần trong Supabase Dashboard -> SQL Editor) ---
-# Tra cứu khớp chính xác trên cột url với ~1 triệu dòng/bảng sẽ quét toàn
-# bảng nếu không có index. Chạy 2 lệnh sau để tra cứu còn vài chục ms:
-#
-#   CREATE INDEX IF NOT EXISTS idx_phisurl_cleaned_url
-#       ON public.phisurl_cleaned (url);
-#   CREATE INDEX IF NOT EXISTS idx_safeurl_cleaned_url
-#       ON public.safeurl_cleaned (url);
+# --- SQL MIGRATION (chạy 1 lần trong Supabase Dashboard -> SQL Editor) ---
+# Xem file scamshield-domain-migration.sql ở gốc repo: thêm cột domain
+# cho cả 2 bảng, đổ dữ liệu từ cột url, tạo index trên domain và trigger
+# tự điền domain cho dòng mới. Không chạy file này thì tra cứu theo tên
+# miền chưa chạy được (cột domain chưa có).
