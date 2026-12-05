@@ -5,7 +5,7 @@
  * response lỗi hoặc thiếu dữ liệu.
  */
 
-const DEFAULT_API = "https://phishing-ai-api.onrender.com";
+const DEFAULT_API = "https://phishing-api-tuv0.onrender.com";
 const LOCAL_API = "http://localhost:8000";
 const HISTORY_KEY = "scamshield_history_v1";
 const API_KEY = "scamshield_api_base";
