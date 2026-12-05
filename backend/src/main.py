@@ -311,8 +311,15 @@ async def predict(request: URLRequest):
     if db_record:
         normalized = normalize_db_record(db_record, raw_url)
         if normalized:
-            info = get_domain_info(processed_url)
-            return _attach_domain_info(normalized, info)
+            # Trả ngay, KHÔNG gọi get_domain_info (DNS/WHOIS/TLS/HTTP
+            # tốn vài giây): verdict từ DB đã đủ tin cậy, kiểm tra
+            # liveness của tên miền không làm đổi kết quả. Giữ nguyên
+            # shape response để frontend/extension không vỡ.
+            host = urlparse(processed_url).hostname or ""
+            normalized["domain_info"] = {"domain": host, "status": "unknown"}
+            normalized["domain_status"] = "unknown"
+            normalized["warning"] = None
+            return normalized
 
     # 2. Tên miền có tồn tại không (DNS NXDOMAIN -> dừng sớm, không chạy model).
     host = urlparse(processed_url).hostname or ""
